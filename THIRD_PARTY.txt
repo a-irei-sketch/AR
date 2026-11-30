@@ -1,0 +1,13 @@
+This folder includes the following third-party software.
+
+model-viewer.min.js
+  @google/model-viewer 4.4.0
+  Copyright 2019 Google LLC
+  License: Apache License 2.0  https://www.apache.org/licenses/LICENSE-2.0
+  (The bundle includes three.js, MIT License, Copyright 2010-2025 three.js authors.)
+
+qrcode.js
+  QR Code Generator for JavaScript
+  Copyright (c) 2009 Kazuhiko Arase
+  License: MIT  http://www.opensource.org/licenses/mit-license.php
+  "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
