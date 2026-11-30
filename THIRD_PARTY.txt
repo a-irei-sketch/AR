@@ -16,3 +16,13 @@ three.min.js, GLTFLoader.js (used by simple.html)
   three.js r128
   Copyright 2010-2021 three.js authors
   License: MIT  https://github.com/mrdoob/three.js/blob/r128/LICENSE
+
+mind/ (used by map.html)
+  MindAR 1.2.5  https://github.com/hiukim/mind-ar-js
+  Copyright (c) 2021 hiukim
+  License: MIT
+
+lib/three.module.min.js, lib/jsm/ (used by map.html)
+  three.js r160
+  Copyright 2010-2023 three.js authors
+  License: MIT  https://github.com/mrdoob/three.js/blob/r160/LICENSE

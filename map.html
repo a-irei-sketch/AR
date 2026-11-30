@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>熱田地区 紙の地図AR</title>
+<style>
+:root{--sea:#0f4f6c;--red:#d9412b;--grn:#3c8a4b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0e1920;color:#fff;font:16px/1.6 "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;overflow:hidden;overscroll-behavior:none}
+#ar{position:fixed;inset:0;overflow:hidden}
+#ar video{object-fit:cover}
+button{font:inherit;border:0;border-radius:999px;min-height:48px;padding:10px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.bot{position:fixed;left:0;right:0;bottom:0;padding:10px 12px max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.6));z-index:10}
+.seg{display:flex;background:rgba(0,0,0,.45);border-radius:999px;padding:3px}
+.seg button{flex:1;background:transparent;color:#fff;font-weight:700;font-size:15px;min-height:44px;padding:8px 4px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--sea)}
+.seg button[aria-pressed=true][data-kind=plan]{color:var(--grn)}
+.st{margin:0;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+#start{position:fixed;inset:0;overflow:auto;background:var(--sea);padding:max(24px,env(safe-area-inset-top)) 20px 32px;z-index:20}
+#start h1{font-size:26px;line-height:1.25;margin:0 0 10px}
+#start ol{padding-left:1.3em}#start li{margin:.45em 0}
+#start .go{width:100%;background:var(--red);color:#fff;font-weight:700;font-size:18px;min-height:56px;margin:14px 0}
+#start a{color:#cfe8f5}
+.dl{display:inline-block;background:#fff;color:var(--sea);font-weight:700;text-decoration:none;border-radius:999px;padding:10px 18px;margin:4px 0}
+#err{color:#ffd2c9;font-weight:700}
+[hidden]{display:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
+</head>
+<body>
+<div id="ar"></div>
+<div class="bot" id="bot" hidden>
+  <p class="st" id="st">印刷した地図全体が画面に入るようにかざしてください。</p>
+  <div class="seg" role="group" aria-label="比べるもの">
+    <button type="button" data-kind="none" aria-pressed="false">ルールなし</button>
+    <button type="button" data-kind="now" aria-pressed="false">現況</button>
+    <button type="button" data-kind="plan" aria-pressed="true">地区計画あり</button>
+  </div>
+</div>
+
+<section id="start">
+  <h1>熱田地区 紙の地図AR</h1>
+  <p>印刷した地図にスマホをかざすと、対象区画（約0.92ha）の上に模型が立ち上がります。机の上や説明会で使えます。GoogleやAppleのAR機能がない機種でも動きます。</p>
+  <ol>
+    <li><b>地図を印刷する：</b>A4横で、拡大・縮小せずに印刷します（縮尺 約1/1000）。A3で印刷しても使えます（模型も合わせて大きくなります）。<br><a class="dl" href="atta_map_A4.pdf">印刷用の地図（PDF）</a></li>
+    <li>地図を机に平らに置き、明るい場所で使います。</li>
+    <li>下のボタンでカメラを起動し、地図の全体が画面に入るようにかざします。</li>
+    <li>模型が出たら、下のボタンで「ルールなし／現況／地区計画あり」を切り替えます。斜めからのぞき込むと高さの違いがよく分かります。</li>
+  </ol>
+  <button type="button" class="go" id="go">カメラを起動する</button>
+  <p id="err" role="status"></p>
+  <p style="font-size:14px">区域・ルール・建物の配置はすべて説明用の仮設定です。表示は法的な根拠になりません。<br><a href="./">← 通常のAR・模型表示に戻る</a></p>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from './lib/jsm/loaders/GLTFLoader.js';
+import {MindARThree} from './mind/mindar-image-three.prod.js';
+const $=s=>document.querySelector(s);
+/* The printed sheet is 297 mm wide = 297 m at 1:1000. MindAR treats the sheet width as 1 unit with its centre at the origin.
+   The sheet centre is model point (x 90, z -20). Model ground (x, z) goes onto the paper plane; height comes up off the paper. */
+const PAGE_W=297,CX=90,CZ=-20;
+let mind=null,holder=null,kind='plan';const cache={},loader=new GLTFLoader();
+function load(k){return cache[k]?Promise.resolve(cache[k]):new Promise((res,rej)=>loader.load('models/map_'+k+'.glb',g=>{cache[k]=g.scene;res(g.scene)},undefined,rej))}
+async function show(k){kind=k;document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===k));
+  if(!holder)return;try{const m=await load(k);holder.clear();holder.add(m)}catch(e){$('#st').textContent='模型を読み込めませんでした。通信環境を確認してください。'}}
+document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.kind)));
+
+$('#go').addEventListener('click',async()=>{
+  $('#err').textContent='';$('#go').disabled=true;$('#go').textContent='起動しています…';
+  try{
+    mind=new MindARThree({container:$('#ar'),imageTargetSrc:'targets/atta_map.mind',uiScanning:'no',uiLoading:'yes',filterMinCF:.0001,filterBeta:.001,missTolerance:8,warmupTolerance:3});
+    const {renderer,scene,camera}=mind;
+    scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f6a,1.6));
+    const sun=new THREE.DirectionalLight(0xfff4e0,1.6);sun.position.set(-.5,1,1.2);scene.add(sun);
+    const anchor=mind.addAnchor(0);
+    const g=new THREE.Group();g.rotation.x=Math.PI/2;g.scale.setScalar(1/PAGE_W);anchor.group.add(g);
+    holder=new THREE.Group();holder.position.set(-CX,0,-CZ);g.add(holder);
+    anchor.onTargetFound=()=>{$('#st').textContent='地図を見つけました。斜めからのぞき込むと高さの違いが分かります。'};
+    anchor.onTargetLost=()=>{$('#st').textContent='地図を見失いました。地図全体が画面に入るようにかざしてください。'};
+    await show(kind);
+    await mind.start();
+    $('#start').hidden=true;$('#bot').hidden=false;
+    renderer.setAnimationLoop(()=>renderer.render(scene,camera));
+  }catch(e){
+    $('#go').disabled=false;$('#go').textContent='カメラを起動する';
+    $('#err').textContent='カメラを起動できませんでした。カメラの使用を許可して、Chrome（iPhoneはSafari）で開いてください。LINEなどアプリの中では動かないことがあります。';
+  }
+});
+</script>
+</body>
+</html>
