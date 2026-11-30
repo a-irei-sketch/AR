@@ -23,10 +23,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #start ol{padding-left:1.3em}#start li{margin:.45em 0}
 #start .go{width:100%;background:var(--red);color:#fff;font-weight:700;font-size:18px;min-height:56px;margin:14px 0}
 #start a{color:#cfe8f5}
+.help{background:#fff;color:#13212b;border-radius:12px;padding:12px 14px;margin:10px 0}
 .dl{display:inline-block;background:#fff;color:var(--sea);font-weight:700;text-decoration:none;border-radius:999px;padding:10px 18px;margin:4px 0}
 #err{color:#ffd2c9;font-weight:700}
 [hidden]{display:none!important}
 </style>
+<script src="camhelp.js"></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
 </head>
 <body>
@@ -49,8 +51,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <li>下のボタンでカメラを起動し、地図の全体が画面に入るようにかざします。</li>
     <li>模型が出たら、下のボタンで「ルールなし／現況／地区計画あり」を切り替えます。斜めからのぞき込むと高さの違いがよく分かります。</li>
   </ol>
+  <div class="help" id="camhelp" hidden></div>
   <button type="button" class="go" id="go">カメラを起動する</button>
   <p id="err" role="status"></p>
+  <p style="font-size:14px">カメラが動かないときは <a href="check.html">カメラ診断</a> で原因を確認できます。</p>
   <p style="font-size:14px">区域・ルール・建物の配置はすべて説明用の仮設定です。表示は法的な根拠になりません。<br><a href="./">← 通常のAR・模型表示に戻る</a></p>
 </section>
 
@@ -68,8 +72,10 @@ async function show(k){kind=k;document.querySelectorAll('[data-kind]').forEach(b
   if(!holder)return;try{const m=await load(k);holder.clear();holder.add(m)}catch(e){$('#st').textContent='模型を読み込めませんでした。通信環境を確認してください。'}}
 document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.kind)));
 
+camCheck($('#camhelp'));
 $('#go').addEventListener('click',async()=>{
   $('#err').textContent='';$('#go').disabled=true;$('#go').textContent='起動しています…';
+  if(!await camRequest($('#camhelp'))){$('#go').disabled=false;$('#go').textContent='カメラを起動する';$('#err').textContent='カメラを使えませんでした。上の白い枠の手順を試してください。';return}
   try{
     mind=new MindARThree({container:$('#ar'),imageTargetSrc:'targets/atta_map.mind',uiScanning:'no',uiLoading:'yes',filterMinCF:.0001,filterBeta:.001,missTolerance:8,warmupTolerance:3});
     const {renderer,scene,camera}=mind;

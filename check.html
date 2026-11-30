@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>カメラ診断｜熱田地区AR</title>
+<style>
+body{margin:0;background:#0f4f6c;color:#fff;font:16px/1.6 "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 18px 40px}
+h1{font-size:24px;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;margin:12px 0;background:rgba(255,255,255,.08);border-radius:10px}
+td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.15);vertical-align:top}
+td:last-child{font-weight:700;text-align:right}
+.ok{color:#a8f0b5}.ng{color:#ffb4a6}
+button{width:100%;font:inherit;font-weight:700;font-size:17px;border:0;border-radius:999px;min-height:54px;background:#d9412b;color:#fff;margin:8px 0}
+video{width:100%;border-radius:10px;background:#000;margin-top:8px}
+.help{background:#fff;color:#13212b;border-radius:12px;padding:12px 14px;margin:10px 0}
+a{color:#cfe8f5}
+small{opacity:.8;word-break:break-all}
+</style>
+<script src="camhelp.js"></script>
+</head>
+<body><main>
+<h1>カメラ診断</h1>
+<p>ARでカメラが使えないときに、原因を調べるページです。下のボタンを押すと、カメラの許可を求める画面が出ます。</p>
+<table><tbody id="tb"></tbody></table>
+<button type="button" id="test">カメラを試す</button>
+<div class="help" id="help" hidden></div>
+<video id="v" playsinline muted hidden></video>
+<p id="res"></p>
+<p><a href="map.html">紙の地図ARへ</a>　<a href="simple.html">簡易ARへ</a>　<a href="./">トップへ</a></p>
+<p><small id="ua"></small></p>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const rows=[];
+function row(k,v,ok){rows.push([k,v,ok]);const tb=$('#tb');tb.textContent='';for(const[a,b,c]of rows){const tr=document.createElement('tr'),t1=document.createElement('td'),t2=document.createElement('td');t1.textContent=a;t2.textContent=b;t2.className=c?'ok':'ng';tr.append(t1,t2);tb.appendChild(tr)}}
+$('#ua').textContent=navigator.userAgent;
+row('安全な接続（https）',window.isSecureContext?'はい':'いいえ',window.isSecureContext);
+row('カメラの機能',navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?'あり':'なし（アプリ内ブラウザの可能性）',!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia));
+let gl=false;try{const c=document.createElement('canvas');gl=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){}
+row('3D表示（WebGL）',gl?'使える':'使えない',gl);
+(async()=>{
+  const st=await camCheck($('#help'));
+  const label={granted:'許可済み',prompt:'まだ聞かれていない',denied:'ブロック中',unknown:'確認できない',unsupported:'使えない'}[st]||st;
+  row('このサイトのカメラ許可',label,st==='granted'||st==='prompt'||st==='unknown');
+  try{const d=await navigator.mediaDevices.enumerateDevices();row('見つかったカメラ',d.filter(x=>x.kind==='videoinput').length+' 台',true)}catch(e){}
+})();
+$('#test').addEventListener('click',async()=>{
+  $('#res').textContent='確認しています…';
+  const ok=await camRequest($('#help'));
+  if(!ok){$('#res').textContent='カメラを使えませんでした。上の白い枠の手順を試してください。';return}
+  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const v=$('#v');v.srcObject=s;v.hidden=false;await v.play();
+    $('#res').textContent='カメラは使えます。映像が見えていれば、ARのページも動くはずです。';
+    setTimeout(()=>{s.getTracks().forEach(t=>t.stop())},8000)}catch(e){$('#res').textContent='カメラを使えませんでした（'+(e&&e.name||'不明')+'）。'}
+});
+}
+</script>
+</body>
+</html>
