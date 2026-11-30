@@ -28,6 +28,7 @@ model-viewer{width:100%;height:100%;--poster-color:#cfe3ee}
 .inar{display:none;position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);border:0;border-radius:999px;background:#fff;color:var(--sea);font:inherit;font-size:16px;font-weight:700;padding:12px 20px;min-height:48px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 model-viewer[ar-status="session-started"] .inar{display:block}
 model-viewer[ar-status="session-started"] .tag{top:auto;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:16px}
+.arlink{display:inline-block;background:var(--sea);color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px;min-height:48px}
 .msg{min-height:1.6em;font-size:15px;color:var(--red);margin-top:6px}
 .steps{counter-reset:s;list-style:none;padding:0;margin:8px 0}
 .steps li{counter-increment:s;position:relative;padding:8px 0 8px 44px;border-bottom:1px solid var(--line)}
@@ -65,13 +66,14 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-
 </div>
 
 <div class="mv">
-<model-viewer id="mv" src="models/table_none.glb" alt="熱田地区の3D模型" ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="auto" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="0.75" tone-mapping="neutral" camera-orbit="-35deg 55deg 80%" interaction-prompt="none">
+<model-viewer id="mv" src="models/table_none.glb" alt="熱田地区の3D模型" ar ar-modes="scene-viewer webxr quick-look" ar-placement="floor" ar-scale="auto" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="0.75" tone-mapping="neutral" camera-orbit="-35deg 55deg 80%" interaction-prompt="none">
   <button slot="ar-button" class="arbtn" type="button">カメラで見る（AR）</button>
   <button class="inar" id="inar" type="button">切り替え：地区計画あり</button>
   <span class="tag none" id="tag">ルールなし</span>
 </model-viewer>
 </div>
 <p class="msg" id="msg" role="status"></p>
+<div class="card" id="arhelp" hidden style="margin-top:8px"><p><b>カメラが起動しないとき（Android）</b></p><p><a class="arlink" id="svlink" href="#">Googleの3Dビューアで開く</a></p><p class="small">それでも起動しないときは、<a href="https://play.google.com/store/apps/details?id=com.google.ar.core">Google Play開発者サービス（AR）</a>を入れるか更新してください。対応していない機種では、3D模型として表示されます。LINEなどのアプリの中で開いている場合は、Chromeで開き直してください。</p></div>
 <div class="qr" id="qrbox"><span id="qr"></span><p class="small">ARはスマホで使います。このQRコードをスマホで読み取ってください。パソコンでは3D模型として回して見られます。</p></div>
 
 <section id="howTable">
@@ -79,7 +81,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-
 <ol class="steps">
 <li>「カメラで見る（AR）」を押し、机や床にスマホを向けてゆっくり左右に動かします。</li>
 <li>模型が出たら、指1本で動かし、指2本で回したり大きさを変えたりできます。</li>
-<li>見比べるときは、Androidは画面上のボタンで切り替えられます。iPhoneは一度ARを閉じ、上の「ルールなし／現況／地区計画あり」を選び直してください。</li>
+<li>見比べるときは、一度ARを閉じ、上の「ルールなし／現況／地区計画あり」を選び直してください。</li>
 </ol>
 <p class="small">模型はおよそ500分の1です。地面の赤い線は国道からの壁面後退線、空中の赤い枠は建物の高さの上限です。</p>
 </section>
@@ -92,7 +94,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-
 <li><b>海の方（東）を向きます。</b>国道を背にして、地区の内側を向いた状態です。</li>
 <li>「カメラで見る（AR）」を押し、足元の少し先の地面にスマホを向けて置きます。足元に赤い目印の柱と矢印が出ます。</li>
 <li><b>位置を合わせます。</b>指1本で動かして赤い柱を自分の足元へ、指2本で回して赤い線（壁面後退線）を歩道の縁と平行にします。矢印は海の方を指します。</li>
-<li>見比べるときは、Androidは画面上のボタンで、iPhoneは一度閉じて上のボタンで切り替えます。</li>
+<li>見比べるときは、一度ARを閉じて、上のボタンで選び直します。</li>
 </ol>
 <p class="small">GPSは使わず、手で位置を合わせる方式です。数mのずれは出ます。高さや建物の位置はイメージとして見てください。</p>
 </section>
@@ -125,11 +127,15 @@ const ORBIT={table:'-35deg 55deg 80%',site:'-90deg 78deg 120m'};
 const ST={"none":{"maxH":31,"over":4,"open":8,"drive":25,"green":0,"signs":6,"minSb":0.6},"now":{"maxH":7,"over":0,"open":85,"drive":4,"green":0,"signs":0,"minSb":4},"plan":{"maxH":15,"over":0,"open":27,"drive":2,"green":258,"signs":0,"minSb":8}};
 
 function src(){return'models/'+S.place+'_'+S.kind+'.glb'}
+const isAndroid=/Android/i.test(navigator.userAgent);
+function svHref(){const file=new URL(src(),location.href).href,fb=location.href.split('#')[0];
+  return 'intent://arvr.google.com/scene-viewer/1.2?file='+encodeURIComponent(file)+'&mode=ar_preferred&title='+encodeURIComponent(LABEL[S.kind])+(S.place==='site'?'&resizable=false':'')+'#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(fb)+';end'}
 function apply(keepCam){
   if(S.place==='site'&&S.kind==='now')S.kind='none';
   mv.src=src();
   mv.setAttribute('ar-scale',S.place==='site'?'fixed':'auto');
   if(!keepCam){mv.cameraOrbit=ORBIT[S.place];mv.cameraTarget='auto auto auto'}
+  $('#svlink').href=svHref();
   tag.textContent=LABEL[S.kind];tag.className='tag '+S.kind;
   const next=S.kind==='plan'?'none':'plan';inar.textContent='切り替え：'+LABEL[next];
   document.querySelectorAll('[data-place]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.place===S.place));
@@ -148,9 +154,13 @@ function table(){
 document.querySelectorAll('[data-place]').forEach(b=>b.addEventListener('click',()=>{S.place=b.dataset.place;apply(false)}));
 document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>{S.kind=b.dataset.kind;apply(true)}));
 inar.addEventListener('click',e=>{e.stopPropagation();S.kind=S.kind==='plan'?'none':'plan';apply(true)});
+let arTimer=0;
+document.querySelector('.arbtn').addEventListener('click',()=>{msg.textContent='ARを起動しています…';clearTimeout(arTimer);
+  arTimer=setTimeout(()=>{if(document.visibilityState==='visible'&&mv.getAttribute('ar-status')!=='session-started'){msg.textContent='ARが起動しませんでした。下の方法を試してください。';$('#arhelp').hidden=false;$('#arhelp').scrollIntoView({behavior:'smooth',block:'nearest'})}},3500)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(arTimer);msg.textContent=''}});
 mv.addEventListener('ar-status',e=>{
-  if(e.detail.status==='failed')msg.textContent='ARを開始できませんでした。iPhoneはSafari、AndroidはChromeで開いてください。';
-  else if(e.detail.status==='session-started')msg.textContent='';
+  if(e.detail.status==='failed'){clearTimeout(arTimer);msg.textContent='ARを開始できませんでした。iPhoneはSafari、AndroidはChromeで開いてください。';if(isAndroid)$('#arhelp').hidden=false}
+  else if(e.detail.status==='session-started'){clearTimeout(arTimer);msg.textContent=''}
 });
 mv.addEventListener('error',()=>{msg.textContent='3D模型を読み込めませんでした。通信環境を確認して、開き直してください。'});
 mv.addEventListener('load',()=>{msg.textContent=''});
