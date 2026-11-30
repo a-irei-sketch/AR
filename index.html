@@ -51,7 +51,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-
 <body>
 <header class="band hd"><div class="wrap">
 <h1>熱田地区 地区計画AR（試作）</h1>
-<p>北中城村 熱田地区（国道329号と海岸道路の間、約6.31ha）の街並みを、スマホのカメラ越しに「ルールなし」と「地区計画あり」で見比べます。</p>
+<p>北中城村 熱田地区（国道329号・南側の道路・海岸道路に囲まれた区画、約0.92ha）の街並みを、スマホのカメラ越しに「ルールなし」と「地区計画あり」で見比べます。</p>
 </div></header>
 
 <main class="band"><div class="wrap">
@@ -83,15 +83,15 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-
 <li>模型が出たら、指1本で動かし、指2本で回したり大きさを変えたりできます。</li>
 <li>見比べるときは、一度ARを閉じ、上の「ルールなし／現況／地区計画あり」を選び直してください。</li>
 </ol>
-<p class="small">模型はおよそ500分の1です。地面の赤い線は国道からの壁面後退線、空中の赤い枠は建物の高さの上限です。</p>
+<p class="small">模型はおよそ300分の1です。地面の赤い線は国道からの壁面後退線、空中の赤い枠は建物の高さの上限です。</p>
 </section>
 
 <section id="howSite" hidden>
 <h2>現地で見る（実寸）</h2>
 <div class="warn"><b>車道に出ない・立ち止まって使う。</b>歩道の安全な場所で、周りに気をつけて操作してください。</div>
 <ol class="steps">
-<li><b>基準点に立ちます。</b>国道329号の東側（海側）の歩道で、地区の南北のほぼ中央です。説明会では目印を置きます。</li>
-<li><b>海の方（東）を向きます。</b>国道を背にして、地区の内側を向いた状態です。</li>
+<li><b>基準点に立ちます。</b>国道329号の東側（海側）の歩道で、対象区画の国道沿い（約51m）のほぼ中央です。南側の交差点から北へ約25mの位置です。説明会では目印を置きます。</li>
+<li><b>国道を背にして、国道と直角に区画の方（海の方）を向きます。</b></li>
 <li>「カメラで見る（AR）」を押し、足元の少し先の地面にスマホを向けて置きます。足元に赤い目印の柱と矢印が出ます。</li>
 <li><b>位置を合わせます。</b>指1本で動かして赤い柱を自分の足元へ、指2本で回して赤い線（壁面後退線）を歩道の縁と平行にします。矢印は海の方を指します。</li>
 <li>見比べるときは、一度ARを閉じて、上のボタンで選び直します。</li>
@@ -110,8 +110,9 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-
 <h2>地区計画あり（案）で仮に置いたルール</h2>
 <ul>
 <li>国道329号の道路境界から5m下がって建てる。下がった部分は植栽帯と歩行空間にする</li>
-<li>建物の高さは15m以下、海岸道路から約50mの範囲は10m以下</li>
-<li>車の出入口は東西の通り2か所にまとめ、中央に海まで抜ける遊歩道を通す</li>
+<li>建物の高さは15m以下、海岸道路から約30mの範囲は10m以下</li>
+<li>国道329号からは車で直接出入りせず、出入口は南側の道路の1か所にまとめる</li>
+<li>区画の中央に、国道側から海岸道路まで抜ける歩行者の通路を通す。海岸道路沿いに幅8mの緑地</li>
 <li>看板は低い案内サインにそろえる</li>
 </ul>
 <p class="small">区域・ルール・建物の配置はすべて説明用の仮設定で、決まったものではありません。市街化調整区域のため、実際には地区計画がないと大規模な開発自体が難しい地区です。「ルールなし」はルールの意味を伝えるための想定です。周辺の建物は簡略表示です。表示内容は法的な根拠になりません。</p>
@@ -125,7 +126,7 @@ const mv=$('#mv'),tag=$('#tag'),inar=$('#inar'),msg=$('#msg');
 const LABEL={none:'ルールなし',now:'現況',plan:'地区計画あり（案）'};
 const S={place:'table',kind:'none'};
 const ORBIT={table:'-35deg 55deg 80%',site:'-90deg 78deg 120m'};
-const ST={"none":{"maxH":31,"over":4,"open":8,"drive":25,"green":0,"signs":6,"minSb":0.6},"now":{"maxH":7,"over":0,"open":85,"drive":4,"green":0,"signs":0,"minSb":4},"plan":{"maxH":15,"over":0,"open":27,"drive":2,"green":258,"signs":0,"minSb":8}};
+const ST={"none": {"maxH": 31, "over": 2, "open": 0, "drive": 3, "side": 2, "green": 0, "signs": 2, "minSb": 0.6}, "now": {"maxH": 5, "over": 0, "open": 44, "drive": 2, "side": 1, "green": 0, "signs": 0, "minSb": 2}, "plan": {"maxH": 13.5, "over": 0, "open": 38, "drive": 0, "side": 1, "green": 50.5, "signs": 0, "minSb": 8}};
 
 function src(){return'models/'+S.place+'_'+S.kind+'.glb'}
 const isAndroid=/Android/i.test(navigator.userAgent);
@@ -148,7 +149,7 @@ function apply(keepCam){
 function table(){
   const a=ST[S.kind==='plan'?'none':S.kind],b=ST.plan,m=v=>(Math.round(v*10)/10)+' m';
   $('#thA').textContent=S.kind==='now'?'現況':'ルールなし';
-  const rows=[['国道から建物までの距離（最小）',m(a.minSb),m(b.minSb)],['国道への車の出入口',a.drive+' か所',b.drive+' か所'],['国道沿いの植栽帯',m(a.green),m(b.green)],['いちばん高い建物',m(a.maxH),m(b.maxH)],['国道側から海側まで見通せる東西の線',a.open+' %',b.open+' %'],['高さ10mを超える看板',a.signs+' 基',b.signs+' 基']];
+  const rows=[['国道から建物までの距離（最小）',m(a.minSb),m(b.minSb)],['国道329号から直接の車の出入口',a.drive+' か所',b.drive+' か所'],['南側の道路からの車の出入口',a.side+' か所',b.side+' か所'],['国道沿いの植栽帯',m(a.green),m(b.green)],['いちばん高い建物',m(a.maxH),m(b.maxH)],['国道側から海側まで見通せる東西の線',a.open+' %',b.open+' %'],['高さ10mを超える看板',a.signs+' 基',b.signs+' 基']];
   const tb=$('#tb');tb.textContent='';
   for(const r of rows){const tr=document.createElement('tr');r.forEach((c,i)=>{const td=document.createElement('td');td.textContent=c;if(i)td.className='n'+(i===2?' g':'');tr.appendChild(td)});tb.appendChild(tr)}
 }

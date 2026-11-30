@@ -47,10 +47,10 @@ label{display:block;font-size:14px}input[type=range]{width:100%;height:40px;acce
   </div>
 </div>
 <div class="bot" id="bot" hidden>
-  <p class="hint" id="hint">海の方（東）にスマホを向け、下のボタンで向きを合わせます。</p>
+  <p class="hint" id="hint">国道と直角に区画の方を向き、下のボタンで向きを合わせます。</p>
   <div class="row">
     <button type="button" id="left" aria-label="左に少し回す">◀</button>
-    <button type="button" class="main" id="cal">今の向きを「海の方」にする</button>
+    <button type="button" class="main" id="cal">今の向きを「正面」にする</button>
     <button type="button" id="right" aria-label="右に少し回す">▶</button>
   </div>
   <details><summary>見え方の調整</summary>
@@ -64,9 +64,9 @@ label{display:block;font-size:14px}input[type=range]{width:100%;height:40px;acce
   <p>Googleや AppleのAR機能に対応していないスマホでも、カメラ映像に「ルールなし／地区計画あり（案）」の建物を実寸で重ねて見られます。</p>
   <div class="warn"><b>車道に出ない・立ち止まって使う。</b>歩道の安全な場所で操作してください。</div>
   <ol>
-    <li><b>基準点に立つ：</b>国道329号の東側（海側）の歩道で、地区の南北のほぼ中央。</li>
-    <li>国道を背にして、<b>海の方（東）</b>を向く。</li>
-    <li>下のボタンでカメラを起動し、「今の向きを『海の方』にする」を押す。</li>
+    <li><b>基準点に立つ：</b>国道329号の東側（海側）の歩道で、対象区画の国道沿い（約51m）のほぼ中央。南側の交差点から北へ約25m。</li>
+    <li>国道を背にして、<b>国道と直角に区画の方（海の方）</b>を向く。</li>
+    <li>下のボタンでカメラを起動し、「今の向きを『正面』にする」を押す。</li>
     <li>ずれていれば ◀ ▶ で回して、赤い線（壁面後退線）を歩道の縁と平行にそろえる。</li>
   </ol>
   <p style="font-size:14px;opacity:.85">スマホの向きだけに合わせて表示します。歩いて移動すると位置がずれるので、基準点で立ち止まって見回してください。表示はイメージで、法的な根拠にはなりません。</p>
@@ -110,7 +110,7 @@ addEventListener('resize',size);size();
 const zee=new THREE.Vector3(0,0,1),eu=new THREE.Euler(),q0=new THREE.Quaternion(),q1=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)),qy=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);
 function screenAngle(){return((screen.orientation&&screen.orientation.angle)||window.orientation||0)*D}
 function onOri(e){if(e.alpha==null)return;
-  if(!st.haveOri){st.haveOri=true;if(!$('#bot').hidden)$('#hint').textContent='海の方（東）にスマホを向け、下のボタンで向きを合わせます。';
+  if(!st.haveOri){st.haveOri=true;if(!$('#bot').hidden)$('#hint').textContent='国道と直角に区画の方を向き、下のボタンで向きを合わせます。';
     if(typeof e.webkitCompassHeading==='number'){st.offset=((360-e.webkitCompassHeading)-e.alpha)*D;st.auto=true}
     else if(e.absolute===true||e.type==='deviceorientationabsolute'){st.offset=0;st.auto=true}
   }
