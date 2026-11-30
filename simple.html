@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>熱田地区 簡易AR（現地用）</title>
+<style>
+:root{--sea:#0f4f6c;--red:#d9412b;--grn:#3c8a4b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0e1920;color:#fff;font:16px/1.6 "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;overflow:hidden;overscroll-behavior:none}
+#vid,#cv{position:fixed;inset:0;width:100%;height:100%}
+#vid{object-fit:cover;background:#26343c}
+#cv{touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+.bot{position:fixed;left:0;right:0;bottom:0;padding:10px 12px max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+button{font:inherit;border:0;border-radius:999px;min-height:48px;padding:10px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.seg{display:flex;flex:1;background:rgba(255,255,255,.18);border-radius:999px;padding:3px}
+.seg button{flex:1;background:transparent;color:#fff;font-weight:700;font-size:15px;min-height:44px;padding:8px 6px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--sea)}
+.seg button[aria-pressed=true].plan{color:var(--grn)}
+.row{display:flex;gap:8px}
+.row button{background:rgba(255,255,255,.92);color:var(--sea);font-weight:700}
+.row .main{flex:1;background:var(--red);color:#fff}
+.hint{font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.8);margin:0}
+details{background:rgba(0,0,0,.55);border-radius:12px;padding:6px 12px}
+summary{min-height:36px;line-height:36px;cursor:pointer;font-size:14px}
+label{display:block;font-size:14px}input[type=range]{width:100%;height:40px;accent-color:var(--red)}
+#start{position:fixed;inset:0;overflow:auto;background:#0f4f6c;padding:max(24px,env(safe-area-inset-top)) 20px 32px;z-index:5}
+#start h1{font-size:26px;line-height:1.25;margin:0 0 10px}
+#start ol{padding-left:1.3em}#start li{margin:.4em 0}
+#start .go{width:100%;background:var(--red);color:#fff;font-weight:700;font-size:18px;min-height:56px;margin:14px 0}
+.warn{background:rgba(255,255,255,.12);border-left:4px solid var(--red);padding:8px 12px;border-radius:0 10px 10px 0}
+#start a{color:#cfe8f5}
+#err{color:#ffd2c9;font-weight:700}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<video id="vid" playsinline muted autoplay></video>
+<canvas id="cv"></canvas>
+
+<div class="top" id="top" hidden>
+  <div class="seg" role="group" aria-label="比べるもの">
+    <button type="button" data-kind="none" aria-pressed="false">ルールなし</button>
+    <button type="button" data-kind="plan" class="plan" aria-pressed="true">地区計画あり（案）</button>
+  </div>
+</div>
+<div class="bot" id="bot" hidden>
+  <p class="hint" id="hint">海の方（東）にスマホを向け、下のボタンで向きを合わせます。</p>
+  <div class="row">
+    <button type="button" id="left" aria-label="左に少し回す">◀</button>
+    <button type="button" class="main" id="cal">今の向きを「海の方」にする</button>
+    <button type="button" id="right" aria-label="右に少し回す">▶</button>
+  </div>
+  <details><summary>見え方の調整</summary>
+    <label for="fov">大きさ（カメラの画角）<span id="fovo">60°</span></label><input id="fov" type="range" min="40" max="80" value="60">
+    <label for="eye">目の高さ <span id="eyeo">1.5 m</span></label><input id="eye" type="range" min="10" max="20" value="15">
+  </details>
+</div>
+
+<section id="start">
+  <h1>熱田地区 簡易AR（現地用）</h1>
+  <p>Googleや AppleのAR機能に対応していないスマホでも、カメラ映像に「ルールなし／地区計画あり（案）」の建物を実寸で重ねて見られます。</p>
+  <div class="warn"><b>車道に出ない・立ち止まって使う。</b>歩道の安全な場所で操作してください。</div>
+  <ol>
+    <li><b>基準点に立つ：</b>国道329号の東側（海側）の歩道で、地区の南北のほぼ中央。</li>
+    <li>国道を背にして、<b>海の方（東）</b>を向く。</li>
+    <li>下のボタンでカメラを起動し、「今の向きを『海の方』にする」を押す。</li>
+    <li>ずれていれば ◀ ▶ で回して、赤い線（壁面後退線）を歩道の縁と平行にそろえる。</li>
+  </ol>
+  <p style="font-size:14px;opacity:.85">スマホの向きだけに合わせて表示します。歩いて移動すると位置がずれるので、基準点で立ち止まって見回してください。表示はイメージで、法的な根拠にはなりません。</p>
+  <button type="button" class="go" id="go">カメラを起動する</button>
+  <p id="err" role="status"></p>
+  <p style="font-size:14px"><a href="./">← 通常のAR・模型表示に戻る</a></p>
+</section>
+
+<script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),vid=$('#vid'),err=$('#err');
+const st={kind:'plan',offset:0,haveOri:false,ori:null,yaw:-Math.PI/2,pitch:0,auto:false};
+const D=Math.PI/180;
+
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setClearColor(0x000000,0);
+const scene=new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f6a,.9));
+const sun=new THREE.DirectionalLight(0xfff4e0,.8);sun.position.set(-50,120,40);scene.add(sun);
+const cam=new THREE.PerspectiveCamera(60,1,.3,1200);cam.position.set(0,1.5,0);
+const holder=new THREE.Group();holder.rotation.y=-Math.PI/2;scene.add(holder);
+const models={},loader=new THREE.GLTFLoader();
+function load(kind){return new Promise((res,rej)=>{if(models[kind])return res(models[kind]);
+  loader.load('models/site_'+kind+'.glb',g=>{
+    const box=new THREE.Box3();
+    g.scene.traverse(o=>{if(!o.isMesh)return;box.setFromObject(o);const h=box.max.y-box.min.y,c=o.material.color;
+      const red=c&&c.r>.8&&c.g<.35&&c.b<.25;
+      if(h<.3&&!red){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.35;o.material.depthWrite=false}});
+    models[kind]=g.scene;res(g.scene)},undefined,rej)})}
+async function show(kind){st.kind=kind;
+  document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===kind));
+  try{const m=await load(kind);holder.clear();holder.add(m)}catch(e){$('#hint').textContent='模型を読み込めませんでした。通信環境を確認してください。'}}
+
+function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+
+/* device orientation -> camera (same math as three.js DeviceOrientationControls) */
+const zee=new THREE.Vector3(0,0,1),eu=new THREE.Euler(),q0=new THREE.Quaternion(),q1=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)),qy=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);
+function screenAngle(){return((screen.orientation&&screen.orientation.angle)||window.orientation||0)*D}
+function onOri(e){if(e.alpha==null)return;
+  if(!st.haveOri){st.haveOri=true;if(!$('#bot').hidden)$('#hint').textContent='海の方（東）にスマホを向け、下のボタンで向きを合わせます。';
+    if(typeof e.webkitCompassHeading==='number'){st.offset=((360-e.webkitCompassHeading)-e.alpha)*D;st.auto=true}
+    else if(e.absolute===true||e.type==='deviceorientationabsolute'){st.offset=0;st.auto=true}
+  }
+  if(e.type==='deviceorientation'&&st.absSeen)return;
+  if(e.type==='deviceorientationabsolute')st.absSeen=true;
+  st.ori=[e.alpha*D,e.beta*D,e.gamma*D]}
+function camFromOri(){const[a,b,g]=st.ori;eu.set(b,a,-g,'YXZ');cam.quaternion.setFromEuler(eu);cam.quaternion.multiply(q1);cam.quaternion.multiply(q0.setFromAxisAngle(zee,-screenAngle()));
+  qy.setFromAxisAngle(Y,st.offset);cam.quaternion.premultiply(qy)}
+function camYaw(){const f=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion);return Math.atan2(-f.x,-f.z)}
+
+/* touch fallback when there is no orientation sensor */
+let drag=null;
+cv.addEventListener('pointerdown',e=>{if(st.haveOri)return;drag=[e.clientX,e.clientY,st.yaw,st.pitch];cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;st.yaw=drag[2]+(e.clientX-drag[0])*.005;st.pitch=Math.max(-1.2,Math.min(1.2,drag[3]+(e.clientY-drag[1])*.005))});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+
+$('#cal').addEventListener('click',()=>{const EAST=-Math.PI/2;
+  if(st.haveOri){st.offset+=EAST-camYaw()}else{st.yaw=EAST;st.pitch=0}
+  $('#hint').textContent='合わせました。ずれていれば ◀ ▶ で調整してください。'});
+const nudge=d=>{if(st.haveOri)st.offset+=d*D;else st.yaw+=d*D};
+$('#left').addEventListener('click',()=>nudge(2));$('#right').addEventListener('click',()=>nudge(-2));
+$('#fov').addEventListener('input',e=>{cam.fov=+e.target.value;cam.updateProjectionMatrix();$('#fovo').textContent=e.target.value+'°'});
+$('#eye').addEventListener('input',e=>{cam.position.y=e.target.value/10;$('#eyeo').textContent=(e.target.value/10).toFixed(1)+' m'});
+document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.kind)));
+
+$('#go').addEventListener('click',async()=>{
+  err.textContent='';
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){await DeviceOrientationEvent.requestPermission()}}catch(e){}
+  addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
+  let camOk=true;
+  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomedia');
+    vid.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});await vid.play()}
+  catch(e){camOk=false}
+  if(!camOk){err.textContent='カメラを使えませんでした。ブラウザのカメラの許可を確認してください（LINEなどアプリの中ではなく、Chromeで開いてください）。';return}
+  $('#start').hidden=true;$('#top').hidden=false;$('#bot').hidden=false;
+  await show('plan');
+  setTimeout(()=>{if(!st.haveOri)$('#hint').textContent='この機種は向きのセンサーが使えません。画面を指でなぞって見回してください。'},1500);
+});
+
+function frame(){
+  if(st.haveOri&&st.ori)camFromOri();else cam.quaternion.setFromEuler(eu.set(st.pitch,st.yaw,0,'YXZ'));
+  renderer.render(scene,cam);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
