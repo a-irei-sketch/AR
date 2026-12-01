@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>熱田地区 簡易AR（現地用）</title>
+<title>熱田地区 現地で歩くAR</title>
 <style>
 :root{--sea:#0f4f6c;--red:#d9412b;--grn:#3c8a4b}
 *{box-sizing:border-box;min-width:0}
@@ -11,45 +11,67 @@ html,body{margin:0;height:100%;background:#0e1920;color:#fff;font:16px/1.6 "Hira
 #vid,#cv{position:fixed;inset:0;width:100%;height:100%}
 #vid{object-fit:cover;background:#26343c}
 #cv{touch-action:none}
-.top{position:fixed;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;background:linear-gradient(rgba(0,0,0,.55),transparent)}
-.bot{position:fixed;left:0;right:0;bottom:0;padding:10px 12px max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
-button{font:inherit;border:0;border-radius:999px;min-height:48px;padding:10px 16px;cursor:pointer}
+button{font:inherit;border:0;border-radius:999px;min-height:46px;padding:8px 14px;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.seg{display:flex;flex:1;background:rgba(255,255,255,.18);border-radius:999px;padding:3px}
-.seg button{flex:1;background:transparent;color:#fff;font-weight:700;font-size:15px;min-height:44px;padding:8px 6px}
-.seg button[aria-pressed=true]{background:#fff;color:var(--sea)}
-.seg button[aria-pressed=true].plan{color:var(--grn)}
-.row{display:flex;gap:8px}
+.bot{position:fixed;left:0;right:0;bottom:0;padding:8px 10px max(12px,env(safe-area-inset-bottom));display:grid;gap:6px;background:linear-gradient(transparent,rgba(0,0,0,.65) 30%);z-index:8}
+.hint{font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.9);margin:0;min-height:1.4em}
+.modes{display:flex;background:rgba(0,0,0,.45);border-radius:999px;padding:3px}
+.modes button{flex:1;background:transparent;color:#fff;font-weight:700;font-size:14px;min-height:42px;padding:6px 4px}
+.modes button[aria-pressed=true]{background:var(--red);color:#fff}
+.row{display:flex;gap:6px}
 .row button{background:rgba(255,255,255,.92);color:var(--sea);font-weight:700}
-.row .main{flex:1;background:var(--red);color:#fff}
-.hint{font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.8);margin:0}
-details{background:rgba(0,0,0,.55);border-radius:12px;padding:6px 12px}
-summary{min-height:36px;line-height:36px;cursor:pointer;font-size:14px}
-label{display:block;font-size:14px}input[type=range]{width:100%;height:40px;accent-color:var(--red)}
-#start{position:fixed;inset:0;overflow:auto;background:#0f4f6c;padding:max(24px,env(safe-area-inset-top)) 20px 32px;z-index:5}
+.row .main{flex:1;background:#fff;color:var(--sea)}
+.row .acc{flex:1;background:var(--red);color:#fff}
+details{background:rgba(0,0,0,.55);border-radius:12px;padding:2px 12px}
+summary{min-height:34px;line-height:34px;cursor:pointer;font-size:14px}
+label{display:block;font-size:14px}input[type=range]{width:100%;height:38px;accent-color:var(--red)}
+#mini{position:fixed;right:10px;top:calc(max(12px,env(safe-area-inset-top)) + 44px);width:132px;height:132px;border-radius:12px;background:rgba(255,255,255,.88);box-shadow:0 2px 10px rgba(0,0,0,.35);z-index:8}
+#joy{position:fixed;left:16px;bottom:calc(var(--bh,230px) + 12px);width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.6);touch-action:none;z-index:8}
+#joy i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#joy span{position:absolute;left:0;right:0;top:-24px;text-align:center;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+#start{position:fixed;inset:0;overflow:auto;background:var(--sea);padding:max(24px,env(safe-area-inset-top)) 20px 32px;z-index:20}
 #start h1{font-size:26px;line-height:1.25;margin:0 0 10px}
-#start ol{padding-left:1.3em}#start li{margin:.4em 0}
-#start .go{width:100%;background:var(--red);color:#fff;font-weight:700;font-size:18px;min-height:56px;margin:14px 0}
+#start h2{font-size:18px;margin:18px 0 4px}
+#start ol{padding-left:1.3em;margin:.3em 0}#start li{margin:.35em 0}
+#start .go{width:100%;font-weight:700;font-size:18px;min-height:56px;margin:10px 0 4px}
+#start .go.cam{background:var(--red);color:#fff}#start .go.vr{background:#fff;color:var(--sea)}
 .warn{background:rgba(255,255,255,.12);border-left:4px solid var(--red);padding:8px 12px;border-radius:0 10px 10px 0}
+.help{background:#fff;color:#13212b;border-radius:12px;padding:12px 14px;margin:10px 0}
 #start a{color:#cfe8f5}
 #err{color:#ffd2c9;font-weight:700}
-.help{background:#fff;color:#13212b;border-radius:12px;padding:12px 14px;margin:10px 0}
+.small{font-size:14px;opacity:.88}
 [hidden]{display:none!important}
 </style>
+<script src="camhelp.js"></script>
+<script src="splitui.js"></script>
 </head>
 <body>
 <video id="vid" playsinline muted autoplay></video>
 <canvas id="cv"></canvas>
+<canvas id="mini" width="264" height="264" hidden aria-label="現在地の小さな地図"></canvas>
+<div id="joy" hidden><span>動く</span><i></i></div>
 
-<div id="top" hidden></div>
 <div class="bot" id="bot" hidden>
-  <div id="ctl" style="display:grid;gap:6px"></div>
-  <p class="hint" id="hint">国道と直角に区画の方を向き、下のボタンで向きを合わせます。</p>
-  <div class="row">
+  <p class="hint" id="hint" role="status"></p>
+  <div class="modes" role="group" aria-label="歩き方">
+    <button type="button" data-mode="look" aria-pressed="true">その場で見回す</button>
+    <button type="button" data-mode="gps" aria-pressed="false">GPSで歩く</button>
+    <button type="button" data-mode="vr" aria-pressed="false">仮想で歩く</button>
+  </div>
+  <div class="row" id="rowCal">
     <button type="button" id="left" aria-label="左に少し回す">◀</button>
     <button type="button" class="main" id="cal">今の向きを「正面」にする</button>
     <button type="button" id="right" aria-label="右に少し回す">▶</button>
   </div>
+  <div class="row" id="rowGps" hidden>
+    <button type="button" class="acc" id="setBase">ここを基準点にする</button>
+    <button type="button" id="useLast" hidden>前回の基準点</button>
+  </div>
+  <div class="row" id="rowVr" hidden>
+    <button type="button" class="main" id="home">基準点に戻る</button>
+    <button type="button" id="speed">速さ：歩く</button>
+  </div>
+  <div id="ctl" style="display:grid;gap:6px"></div>
   <details><summary>見え方の調整</summary>
     <label for="fov">大きさ（カメラの画角）<span id="fovo">60°</span></label><input id="fov" type="range" min="40" max="80" value="60">
     <label for="eye">目の高さ <span id="eyeo">1.5 m</span></label><input id="eye" type="range" min="10" max="20" value="15">
@@ -57,105 +79,197 @@ label{display:block;font-size:14px}input[type=range]{width:100%;height:40px;acce
 </div>
 
 <section id="start">
-  <h1>熱田地区 簡易AR（現地用）</h1>
-  <p>Googleや AppleのAR機能に対応していないスマホでも、カメラ映像に「ルールなし／地区計画あり（案）」の建物を実寸で重ねて見られます。</p>
-  <div class="warn"><b>車道に出ない・立ち止まって使う。</b>歩道の安全な場所で操作してください。</div>
+  <h1>熱田地区 現地で歩くAR</h1>
+  <p>対象区画（約0.92ha）の建物を実物の大きさで表示し、歩きながら「ルールなし／地区計画あり（案）」をスライドで見比べます。GoogleやAppleのAR機能は使いません。</p>
+  <div class="warn"><b>車道に出ない・歩きながら画面を見続けない。</b>見るときは歩道で立ち止まってください。</div>
+  <h2>現地で使う</h2>
   <ol>
-    <li><b>基準点に立つ：</b>国道329号の東側（海側）の歩道で、対象区画の国道沿い（約51m）のほぼ中央。南側の交差点から北へ約25m。</li>
-    <li>国道を背にして、<b>国道と直角に区画の方（海の方）</b>を向く。</li>
-    <li>下のボタンでカメラを起動し、「今の向きを『正面』にする」を押す。</li>
-    <li>ずれていれば ◀ ▶ で回して、赤い線（壁面後退線）を歩道の縁と平行にそろえる。</li>
-    <li>画面中央の白いつまみを左右に動かして見比べる。つまみより左が「ルールなし」、右が「地区計画あり」。</li>
+    <li><b>基準点に立つ：</b>国道329号の東側（海側）の歩道で、区画の国道沿い（約51m）のほぼ中央。南側の交差点から北へ約25m。</li>
+    <li>国道を背にして、国道と直角に区画の方（海の方）を向き、カメラを起動して「今の向きを『正面』にする」。</li>
+    <li><b>歩いて見るとき：</b>「GPSで歩く」→ 基準点で「ここを基準点にする」。あとは歩いた分だけ見え方が動きます。</li>
   </ol>
-  <p style="font-size:14px;opacity:.85"><b>現地（国道329号の歩道）で使うページです。</b>建物を実物の大きさで表示するので、室内で使うと目の前に大きな木や赤い線が重なって見えます。机の上で見るときは <a href="map.html">紙の地図AR</a> を使ってください。</p>
-  <p style="font-size:14px;opacity:.85">スマホの向きだけに合わせて表示します。歩いて移動すると位置がずれるので、基準点で立ち止まって見回してください。表示はイメージで、法的な根拠にはなりません。</p>
   <div class="help" id="camhelp" hidden></div>
-  <button type="button" class="go" id="go">カメラを起動する</button>
+  <button type="button" class="go cam" id="go">現地で使う（カメラを起動）</button>
   <p id="err" role="status"></p>
-  <p style="font-size:14px">カメラが動かないときは <a href="check.html">カメラ診断</a> で原因を確認できます。</p>
-  <p style="font-size:14px"><a href="./">← 通常のAR・模型表示に戻る</a></p>
+  <h2>現地にいなくても試す</h2>
+  <p class="small">周りの住宅・道路・海も表示し、画面のスティックで区画の周りを歩けます。説明会で画面を映して使うこともできます。</p>
+  <button type="button" class="go vr" id="goVr">仮想で歩く（カメラなし）</button>
+  <p class="small">GPSはスマホによって数m〜十数mずれます。高さや位置はイメージとして見てください。表示は法的な根拠になりません。カメラが動かないときは <a href="check.html">カメラ診断</a>。<br><a href="./">← トップに戻る</a>　<a href="map.html">紙の地図AR</a></p>
 </section>
 
-<script src="camhelp.js"></script>
-<script src="splitui.js"></script>
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
-const cv=$('#cv'),vid=$('#vid'),err=$('#err');
-const st={kind:'plan',offset:0,haveOri:false,ori:null,yaw:-Math.PI/2,pitch:0,auto:false};
-const D=Math.PI/180;
+const cv=$('#cv'),vid=$('#vid'),err=$('#err'),hint=t=>{$('#hint').textContent=t};
+const D=Math.PI/180,EAST=-Math.PI/2;
+/* World frame = the model frame shifted so the base point is the origin:
+   +x = at right angles to Route 329 toward the sea, -z = north along Route 329. Base point = model (7,-24.5). */
+const BASE=[7,-24.5];
+const BRG_X=76*D,BRG_N=346*D;   /* compass bearings of +x and of -z (Route 329 runs 14 deg west of true north) */
+const st={mode:'look',offset:0,haveOri:false,ori:null,yaw:EAST,pitch:0,absSeen:false,cam:false,
+  pos:new THREE.Vector3(0,1.5,0),target:new THREE.Vector3(0,1.5,0),gpsBase:null,watch:null,speed:1.4,joy:[0,0]};
 
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setClearColor(0x000000,0);
 const scene=new THREE.Scene();
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f6a,.9));
 const sun=new THREE.DirectionalLight(0xfff4e0,.8);sun.position.set(-50,120,40);scene.add(sun);
-const cam=new THREE.PerspectiveCamera(60,1,.3,1200);cam.position.set(0,1.5,0);
-const holder=new THREE.Group();holder.rotation.y=-Math.PI/2;scene.add(holder);const hA=new THREE.Group(),hB=new THREE.Group();holder.add(hA,hB);
-const models={},loader=new THREE.GLTFLoader();
-function load(kind){return new Promise((res,rej)=>{if(models[kind])return res(models[kind]);
-  loader.load('models/site_'+kind+'.glb',g=>{
-    const box=new THREE.Box3();
-    g.scene.traverse(o=>{if(!o.isMesh)return;box.setFromObject(o);const h=box.max.y-box.min.y,c=o.material.color;
-      const red=c&&c.r>.8&&c.g<.35&&c.b<.25;
-      if(h<.3&&!red){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.35;o.material.depthWrite=false}});
-    models[kind]=g.scene;res(g.scene)},undefined,rej)})}
-async function put(h,kind){try{const m=await load(kind);h.clear();h.add(m)}catch(e){$('#hint').textContent='模型を読み込めませんでした。通信環境を確認してください。'}}
+const cam=new THREE.PerspectiveCamera(60,1,.3,2500);cam.position.copy(st.pos);
+const SKY=new THREE.Color('#cfe3ee');
+
+/* AR models: site only, real size. The GLB is turned 90 deg for model-viewer, so undo that here. */
+const arRoot=new THREE.Group();arRoot.rotation.y=-Math.PI/2;scene.add(arRoot);
+const arA=new THREE.Group(),arB=new THREE.Group();arRoot.add(arA,arB);
+/* Virtual walk: the tabletop models include houses, roads and sea. They are 1/300 and centred on model (90,0,-15). */
+const vRoot=new THREE.Group();vRoot.scale.setScalar(300);vRoot.position.set(90-BASE[0],0,-15-BASE[1]);scene.add(vRoot);vRoot.visible=false;
+const vA=new THREE.Group(),vB=new THREE.Group();vRoot.add(vA,vB);
+
+const cache={},loader=new THREE.GLTFLoader();
+function load(file,seeThrough){return cache[file]?Promise.resolve(cache[file]):new Promise((res,rej)=>loader.load('models/'+file+'.glb',g=>{
+  if(seeThrough){const box=new THREE.Box3();g.scene.traverse(o=>{if(!o.isMesh)return;box.setFromObject(o);const h=box.max.y-box.min.y,c=o.material.color;
+    const red=c&&c.r>.8&&c.g<.35&&c.b<.25;if(h<.3&&!red){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.35;o.material.depthWrite=false}})}
+  cache[file]=g.scene;res(g.scene)},undefined,rej))}
+async function put(h,file,see){try{const m=await load(file,see);h.clear();h.add(m)}catch(e){hint('模型を読み込めませんでした。通信環境を確認してください。')}}
 SplitUI.mount({controls:$('#ctl'),withNow:false});
 
-function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  document.documentElement.style.setProperty('--bh',$('#bot').offsetHeight+'px')}
 addEventListener('resize',size);size();
 
-/* device orientation -> camera (same math as three.js DeviceOrientationControls) */
+/* ---- looking around: device orientation (same math as three.js DeviceOrientationControls) ---- */
 const zee=new THREE.Vector3(0,0,1),eu=new THREE.Euler(),q0=new THREE.Quaternion(),q1=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)),qy=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);
 function screenAngle(){return((screen.orientation&&screen.orientation.angle)||window.orientation||0)*D}
 function onOri(e){if(e.alpha==null)return;
-  if(!st.haveOri){st.haveOri=true;if(!$('#bot').hidden)$('#hint').textContent='国道と直角に区画の方を向き、下のボタンで向きを合わせます。';
-    if(typeof e.webkitCompassHeading==='number'){st.offset=((360-e.webkitCompassHeading)-e.alpha)*D;st.auto=true}
-    else if(e.absolute===true||e.type==='deviceorientationabsolute'){st.offset=0;st.auto=true}
-  }
+  if(!st.haveOri){st.haveOri=true;
+    /* with a real compass, turn the model so Route 329 lines up with true north at once; the 正面 button can still fine-tune */
+    if(typeof e.webkitCompassHeading==='number')st.offset=((360-e.webkitCompassHeading)-e.alpha)*D+14*D;
+    else if(e.absolute===true||e.type==='deviceorientationabsolute')st.offset=14*D;}
   if(e.type==='deviceorientation'&&st.absSeen)return;
   if(e.type==='deviceorientationabsolute')st.absSeen=true;
   st.ori=[e.alpha*D,e.beta*D,e.gamma*D]}
 function camFromOri(){const[a,b,g]=st.ori;eu.set(b,a,-g,'YXZ');cam.quaternion.setFromEuler(eu);cam.quaternion.multiply(q1);cam.quaternion.multiply(q0.setFromAxisAngle(zee,-screenAngle()));
   qy.setFromAxisAngle(Y,st.offset);cam.quaternion.premultiply(qy)}
 function camYaw(){const f=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion);return Math.atan2(-f.x,-f.z)}
+function sensors(){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
+  addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri)}
 
-/* touch fallback when there is no orientation sensor */
+/* drag on the picture: look around (no sensor) or turn (with sensor) */
 let drag=null;
-cv.addEventListener('pointerdown',e=>{if(st.haveOri)return;drag=[e.clientX,e.clientY,st.yaw,st.pitch];cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!drag)return;st.yaw=drag[2]+(e.clientX-drag[0])*.005;st.pitch=Math.max(-1.2,Math.min(1.2,drag[3]+(e.clientY-drag[1])*.005))});
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,st.yaw,st.pitch,st.offset];cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag[0])*.005,dy=(e.clientY-drag[1])*.005;
+  if(st.haveOri)st.offset=drag[4]+dx;else{st.yaw=drag[2]+dx;st.pitch=Math.max(-1.2,Math.min(1.2,drag[3]+dy))}});
 cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
 
-$('#cal').addEventListener('click',()=>{const EAST=-Math.PI/2;
-  if(st.haveOri){st.offset+=EAST-camYaw()}else{st.yaw=EAST;st.pitch=0}
-  $('#hint').textContent='合わせました。ずれていれば ◀ ▶ で調整してください。'});
+function face(){if(st.haveOri&&st.ori){camFromOri();st.offset+=EAST-camYaw()}else{st.yaw=EAST;st.pitch=0}}
+$('#cal').addEventListener('click',()=>{face();hint('合わせました。ずれていれば ◀ ▶ で調整してください。')});
 const nudge=d=>{if(st.haveOri)st.offset+=d*D;else st.yaw+=d*D};
 $('#left').addEventListener('click',()=>nudge(2));$('#right').addEventListener('click',()=>nudge(-2));
 $('#fov').addEventListener('input',e=>{cam.fov=+e.target.value;cam.updateProjectionMatrix();$('#fovo').textContent=e.target.value+'°'});
-$('#eye').addEventListener('input',e=>{cam.position.y=e.target.value/10;$('#eyeo').textContent=(e.target.value/10).toFixed(1)+' m'});
+$('#eye').addEventListener('input',e=>{const y=e.target.value/10;st.pos.y=st.target.y=y;$('#eyeo').textContent=y.toFixed(1)+' m'});
 
+/* ---- GPS walk ---- */
+const M_LAT=111320;
+function toLocal(lat,lon){const b=st.gpsBase,dN=(lat-b.lat)*M_LAT,dE=(lon-b.lon)*M_LAT*Math.cos(b.lat*D);
+  return[dE*Math.sin(BRG_X)+dN*Math.cos(BRG_X),-(dE*Math.sin(BRG_N)+dN*Math.cos(BRG_N))]}
+function lastBase(){try{return JSON.parse(localStorage.getItem('atta_base')||'null')}catch(e){return null}}
+function startWatch(){if(st.watch!=null||!navigator.geolocation)return;
+  st.watch=navigator.geolocation.watchPosition(p=>{
+      st.lastFix={c:p.coords,t:Date.now()};if(st.collect&&p.coords.accuracy<=30)st.collect.push(p.coords);
+      if(st.mode!=='gps'||!st.gpsBase)return;
+      if(p.coords.accuracy>30){hint('GPSの誤差が大きいため待っています（約±'+Math.round(p.coords.accuracy)+'m）。空が開けた場所で待ってください。');return}
+      const[x,z]=toLocal(p.coords.latitude,p.coords.longitude);
+      if(Math.hypot(x-st.target.x,z-st.target.z)>1.5){st.target.x=x;st.target.z=z}
+      hint('基準点から '+Math.round(Math.hypot(x,z))+'m（GPSの誤差 約±'+Math.round(p.coords.accuracy)+'m）');},
+    e=>{if(e.code===3)return;hint(e.code===1?'位置情報が許可されていません。Chromeのアドレスバー左のアイコン→「権限」→「位置情報」を許可してください。':'位置を取得できませんでした。空が開けた場所で試してください。')},
+    {enableHighAccuracy:true,maximumAge:1000})}
+$('#setBase').addEventListener('click',()=>{
+  if(!navigator.geolocation){hint('この端末では位置情報を使えません。');return}
+  startWatch();hint('基準点の位置を測っています（約5秒）。動かずに待ってください…');
+  st.collect=[];if(st.lastFix&&Date.now()-st.lastFix.t<3000&&st.lastFix.c.accuracy<=30)st.collect.push(st.lastFix.c);
+  setTimeout(()=>{const pts=st.collect;st.collect=null;
+    if(!pts.length){hint('GPSの精度が足りませんでした（±30m以内にならない）。空が開けた場所で、もう一度押してください。');return}
+    const lat=pts.reduce((s,p)=>s+p.latitude,0)/pts.length,lon=pts.reduce((s,p)=>s+p.longitude,0)/pts.length,acc=Math.min(...pts.map(p=>p.accuracy));
+    st.gpsBase={lat,lon};try{localStorage.setItem('atta_base',JSON.stringify({lat,lon,t:Date.now()}))}catch(e){}
+    st.pos.set(0,st.pos.y,0);st.target.set(0,st.pos.y,0);
+    hint('基準点を登録しました（誤差 約±'+Math.round(acc)+'m）。歩くと見え方が動きます。');$('#useLast').hidden=true},5000)});
+$('#useLast').addEventListener('click',()=>{const b=lastBase();if(!b)return;st.gpsBase={lat:b.lat,lon:b.lon};startWatch();
+  hint('前回の基準点を使います。今いる場所に合わせて表示します…');$('#useLast').hidden=true});
+
+/* ---- virtual walk ---- */
+const joy=$('#joy'),knob=joy.querySelector('i');let jid=null;
+function joyAt(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/50,dy=(e.clientY-cy)/50;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
+  st.joy=[dx,dy];knob.style.transform=`translate(${dx*40}px,${dy*40}px)`}
+joy.addEventListener('pointerdown',e=>{jid=e.pointerId;joy.setPointerCapture(jid);joyAt(e);e.stopPropagation()});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)joyAt(e)});
+const joyEnd=()=>{jid=null;st.joy=[0,0];knob.style.transform=''};joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+$('#speed').addEventListener('click',()=>{st.speed=st.speed>2?1.4:5;$('#speed').textContent='速さ：'+(st.speed>2?'速い':'歩く')});
+$('#home').addEventListener('click',()=>{st.pos.set(0,st.pos.y,0);st.target.copy(st.pos);face();hint('基準点に戻りました。')});
+
+/* ---- modes ---- */
+async function setMode(m){
+  if((m==='look'||m==='gps')&&!st.cam){hint('この画面はカメラなしで開いています。現地で使うときは、ページを開き直して「現地で使う」を選んでください。');m='vr'}
+  st.mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+  const vr=m==='vr';
+  $('#rowCal').hidden=vr;$('#rowGps').hidden=m!=='gps';$('#rowVr').hidden=!vr;joy.hidden=!vr;$('#mini').hidden=m==='look';
+  vid.style.visibility=vr?'hidden':'visible';scene.background=vr?SKY:null;scene.fog=vr?new THREE.Fog(SKY,250,900):null;
+  arRoot.visible=!vr;vRoot.visible=vr;
+  if(vr){await Promise.all([put(vA,'table_none'),put(vB,'table_plan')]);hint('左下のスティックで歩きます。画面をなぞると向きを変えられます。')}
+  else if(m==='gps'){$('#useLast').hidden=!lastBase()||!!st.gpsBase;startWatch();
+    if(!st.gpsBase)hint('基準点に立って「正面」に合わせてから「ここを基準点にする」を押してください。')}
+  else{st.pos.set(0,st.pos.y,0);st.target.copy(st.pos);hint('国道と直角に区画の方を向き、「今の向きを『正面』にする」を押してください。')}
+  size();
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+
+/* ---- start ---- */
 camCheck($('#camhelp'));
 $('#go').addEventListener('click',async()=>{
   err.textContent='';
   if(!await camRequest($('#camhelp'))){err.textContent='カメラを使えませんでした。上の白い枠の手順を試してください。';return}
-  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){await DeviceOrientationEvent.requestPermission()}}catch(e){}
-  addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
-  let camOk=true;
-  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomedia');
-    vid.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});await vid.play()}
-  catch(e){camOk=false}
-  if(!camOk){err.textContent='カメラを使えませんでした。ブラウザのカメラの許可を確認してください（LINEなどアプリの中ではなく、Chromeで開いてください）。';return}
-  $('#start').hidden=true;$('#top').hidden=false;$('#bot').hidden=false;
-  await Promise.all([put(hA,'none'),put(hB,'plan')]);
-  setTimeout(()=>{if(!st.haveOri)$('#hint').textContent='この機種は向きのセンサーが使えません。画面を指でなぞって見回してください。'},1500);
+  sensors();
+  try{vid.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});await vid.play();st.cam=true}
+  catch(e){err.textContent='カメラを使えませんでした。カメラの許可を確認し、Chrome（iPhoneはSafari）で開いてください。';return}
+  $('#start').hidden=true;$('#bot').hidden=false;
+  await Promise.all([put(arA,'site_none',true),put(arB,'site_plan',true)]);
+  await setMode('look');
+  setTimeout(()=>{if(!st.haveOri)hint('この機種は向きのセンサーが使えません。画面を指でなぞって見回してください。')},1500);
+});
+$('#goVr').addEventListener('click',async()=>{
+  sensors();$('#start').hidden=true;$('#bot').hidden=false;
+  await setMode('vr');setTimeout(face,400);
 });
 
-function frame(){
+/* ---- mini map (Route 329 runs up the map) ---- */
+const mini=$('#mini'),mc=mini.getContext('2d');
+const SITE=[[8,-50.5],[8,0],[135.3,27.6],[176.3,-41.5]].map(([x,z])=>[x-BASE[0],z-BASE[1]]);
+function shape(pts,P){mc.beginPath();pts.forEach((p,i)=>{const q=P(p[0],p[1]);i?mc.lineTo(q[0],q[1]):mc.moveTo(q[0],q[1])});mc.closePath()}
+function drawMini(){const W=264,S=W/220,cx=st.pos.x,cz=st.pos.z,P=(x,z)=>[W/2+(x-cx)*S,W/2+(z-cz)*S];
+  const xC=z=>135.3+(27.6-z)*41/69.1,L=x=>x-BASE[0],Lz=z=>z-BASE[1];
+  mc.fillStyle='#e9eedf';mc.fillRect(0,0,W,W);
+  mc.fillStyle='#2c84ab';shape([[L(xC(-400)+40),Lz(-400)],[L(xC(300)+40),Lz(300)],[900,Lz(300)],[900,Lz(-400)]],P);mc.fill();
+  mc.fillStyle='#7d8287';shape([[L(-8),-500],[L(8),-500],[L(8),500],[L(-8),500]],P);mc.fill();
+  shape([[L(8),Lz(0)],[L(149),Lz(30.6)],[L(147),Lz(38.6)],[L(6),Lz(8)]],P);mc.fill();
+  shape([[L(xC(-400)),Lz(-400)],[L(xC(300)),Lz(300)],[L(xC(300)+10),Lz(300)],[L(xC(-400)+10),Lz(-400)]],P);mc.fill();
+  mc.fillStyle='rgba(217,65,43,.18)';mc.strokeStyle='#d9412b';mc.lineWidth=4;shape(SITE,P);mc.fill();mc.stroke();
+  const b=P(0,0);mc.fillStyle='#0f4f6c';mc.fillRect(b[0]-6,b[1]-6,12,12);
+  const yaw=camYaw();mc.save();mc.translate(W/2,W/2);mc.rotate(-yaw);mc.fillStyle='rgba(217,65,43,.35)';mc.beginPath();mc.moveTo(0,0);mc.arc(0,0,48,-Math.PI/2-.5,-Math.PI/2+.5);mc.closePath();mc.fill();mc.restore();
+  mc.fillStyle='#fff';mc.beginPath();mc.arc(W/2,W/2,11,0,7);mc.fill();mc.fillStyle='#d9412b';mc.beginPath();mc.arc(W/2,W/2,8,0,7);mc.fill();
+  mc.fillStyle='#13212b';mc.font='bold 20px sans-serif';mc.fillText('■ 基準点',8,W-12);}
+
+/* ---- frame ---- */
+let last=performance.now();
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
   if(st.haveOri&&st.ori)camFromOri();else cam.quaternion.setFromEuler(eu.set(st.pitch,st.yaw,0,'YXZ'));
-  SplitUI.render(renderer,scene,cam,hA,hB,THREE);requestAnimationFrame(frame)}
+  if(st.mode==='vr'&&(st.joy[0]||st.joy[1])){const f=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);
+    st.pos.addScaledVector(f,-st.joy[1]*st.speed*dt).addScaledVector(r,st.joy[0]*st.speed*dt);
+    st.pos.x=Math.max(-120,Math.min(330,st.pos.x));st.pos.z=Math.max(-200,Math.min(160,st.pos.z));st.target.copy(st.pos)}
+  else if(st.mode==='gps')st.pos.lerp(st.target,Math.min(1,dt*1.5));
+  cam.position.copy(st.pos);
+  if(st.mode==='vr')SplitUI.render(renderer,scene,cam,vA,vB,THREE);else SplitUI.render(renderer,scene,cam,arA,arB,THREE);
+  if(!mini.hidden)drawMini();
+  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 }
 </script>
