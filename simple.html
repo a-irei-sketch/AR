@@ -41,13 +41,9 @@ label{display:block;font-size:14px}input[type=range]{width:100%;height:40px;acce
 <video id="vid" playsinline muted autoplay></video>
 <canvas id="cv"></canvas>
 
-<div class="top" id="top" hidden>
-  <div class="seg" role="group" aria-label="比べるもの">
-    <button type="button" data-kind="none" aria-pressed="false">ルールなし</button>
-    <button type="button" data-kind="plan" class="plan" aria-pressed="true">地区計画あり（案）</button>
-  </div>
-</div>
+<div id="top" hidden></div>
 <div class="bot" id="bot" hidden>
+  <div id="ctl" style="display:grid;gap:6px"></div>
   <p class="hint" id="hint">国道と直角に区画の方を向き、下のボタンで向きを合わせます。</p>
   <div class="row">
     <button type="button" id="left" aria-label="左に少し回す">◀</button>
@@ -69,6 +65,7 @@ label{display:block;font-size:14px}input[type=range]{width:100%;height:40px;acce
     <li>国道を背にして、<b>国道と直角に区画の方（海の方）</b>を向く。</li>
     <li>下のボタンでカメラを起動し、「今の向きを『正面』にする」を押す。</li>
     <li>ずれていれば ◀ ▶ で回して、赤い線（壁面後退線）を歩道の縁と平行にそろえる。</li>
+    <li>画面中央の白いつまみを左右に動かして見比べる。つまみより左が「ルールなし」、右が「地区計画あり」。</li>
   </ol>
   <p style="font-size:14px;opacity:.85"><b>現地（国道329号の歩道）で使うページです。</b>建物を実物の大きさで表示するので、室内で使うと目の前に大きな木や赤い線が重なって見えます。机の上で見るときは <a href="map.html">紙の地図AR</a> を使ってください。</p>
   <p style="font-size:14px;opacity:.85">スマホの向きだけに合わせて表示します。歩いて移動すると位置がずれるので、基準点で立ち止まって見回してください。表示はイメージで、法的な根拠にはなりません。</p>
@@ -80,6 +77,7 @@ label{display:block;font-size:14px}input[type=range]{width:100%;height:40px;acce
 </section>
 
 <script src="camhelp.js"></script>
+<script src="splitui.js"></script>
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
 <script>
@@ -95,7 +93,7 @@ const scene=new THREE.Scene();
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f6a,.9));
 const sun=new THREE.DirectionalLight(0xfff4e0,.8);sun.position.set(-50,120,40);scene.add(sun);
 const cam=new THREE.PerspectiveCamera(60,1,.3,1200);cam.position.set(0,1.5,0);
-const holder=new THREE.Group();holder.rotation.y=-Math.PI/2;scene.add(holder);
+const holder=new THREE.Group();holder.rotation.y=-Math.PI/2;scene.add(holder);const hA=new THREE.Group(),hB=new THREE.Group();holder.add(hA,hB);
 const models={},loader=new THREE.GLTFLoader();
 function load(kind){return new Promise((res,rej)=>{if(models[kind])return res(models[kind]);
   loader.load('models/site_'+kind+'.glb',g=>{
@@ -104,9 +102,8 @@ function load(kind){return new Promise((res,rej)=>{if(models[kind])return res(mo
       const red=c&&c.r>.8&&c.g<.35&&c.b<.25;
       if(h<.3&&!red){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.35;o.material.depthWrite=false}});
     models[kind]=g.scene;res(g.scene)},undefined,rej)})}
-async function show(kind){st.kind=kind;
-  document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===kind));
-  try{const m=await load(kind);holder.clear();holder.add(m)}catch(e){$('#hint').textContent='模型を読み込めませんでした。通信環境を確認してください。'}}
+async function put(h,kind){try{const m=await load(kind);h.clear();h.add(m)}catch(e){$('#hint').textContent='模型を読み込めませんでした。通信環境を確認してください。'}}
+SplitUI.mount({controls:$('#ctl'),withNow:false});
 
 function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
@@ -139,7 +136,6 @@ const nudge=d=>{if(st.haveOri)st.offset+=d*D;else st.yaw+=d*D};
 $('#left').addEventListener('click',()=>nudge(2));$('#right').addEventListener('click',()=>nudge(-2));
 $('#fov').addEventListener('input',e=>{cam.fov=+e.target.value;cam.updateProjectionMatrix();$('#fovo').textContent=e.target.value+'°'});
 $('#eye').addEventListener('input',e=>{cam.position.y=e.target.value/10;$('#eyeo').textContent=(e.target.value/10).toFixed(1)+' m'});
-document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.kind)));
 
 camCheck($('#camhelp'));
 $('#go').addEventListener('click',async()=>{
@@ -153,13 +149,13 @@ $('#go').addEventListener('click',async()=>{
   catch(e){camOk=false}
   if(!camOk){err.textContent='カメラを使えませんでした。ブラウザのカメラの許可を確認してください（LINEなどアプリの中ではなく、Chromeで開いてください）。';return}
   $('#start').hidden=true;$('#top').hidden=false;$('#bot').hidden=false;
-  await show('plan');
+  await Promise.all([put(hA,'none'),put(hB,'plan')]);
   setTimeout(()=>{if(!st.haveOri)$('#hint').textContent='この機種は向きのセンサーが使えません。画面を指でなぞって見回してください。'},1500);
 });
 
 function frame(){
   if(st.haveOri&&st.ori)camFromOri();else cam.quaternion.setFromEuler(eu.set(st.pitch,st.yaw,0,'YXZ'));
-  renderer.render(scene,cam);requestAnimationFrame(frame)}
+  SplitUI.render(renderer,scene,cam,hA,hB,THREE);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 }
 </script>

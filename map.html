@@ -13,7 +13,6 @@ html,body{margin:0;height:100%;background:#0e1920;color:#fff;font:16px/1.6 "Hira
 button{font:inherit;border:0;border-radius:999px;min-height:48px;padding:10px 16px;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bot{position:fixed;left:0;right:0;bottom:0;padding:10px 12px max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.6));z-index:10}
-.seg{display:flex;background:rgba(0,0,0,.45);border-radius:999px;padding:3px}
 .seg button{flex:1;background:transparent;color:#fff;font-weight:700;font-size:15px;min-height:44px;padding:8px 4px}
 .seg button[aria-pressed=true]{background:#fff;color:var(--sea)}
 .seg button[aria-pressed=true][data-kind=plan]{color:var(--grn)}
@@ -29,17 +28,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
 </style>
 <script src="camhelp.js"></script>
+<script src="splitui.js"></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
 </head>
 <body>
 <div id="ar"></div>
 <div class="bot" id="bot" hidden>
   <p class="st" id="st">印刷した地図全体が画面に入るようにかざしてください。</p>
-  <div class="seg" role="group" aria-label="比べるもの">
-    <button type="button" data-kind="none" aria-pressed="false">ルールなし</button>
-    <button type="button" data-kind="now" aria-pressed="false">現況</button>
-    <button type="button" data-kind="plan" aria-pressed="true">地区計画あり</button>
-  </div>
+  <div id="ctl" style="display:grid;gap:6px"></div>
 </div>
 
 <section id="start">
@@ -49,7 +45,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <li><b>地図を印刷する：</b>A4横で、拡大・縮小せずに印刷します（縮尺 約1/1000）。A3で印刷しても使えます（模型も合わせて大きくなります）。<br><a class="dl" href="atta_map_A4.pdf">印刷用の地図（PDF）</a></li>
     <li>地図を机に平らに置き、明るい場所で使います。</li>
     <li>下のボタンでカメラを起動し、地図の全体が画面に入るようにかざします。</li>
-    <li>模型が出たら、下のボタンで「ルールなし／現況／地区計画あり」を切り替えます。斜めからのぞき込むと高さの違いがよく分かります。</li>
+    <li>模型が出たら、画面中央の白いつまみを左右に動かします。つまみより左が「ルールなし」、右が「地区計画あり」です。左側は「現況」にも切り替えられます。斜めからのぞき込むと高さの違いがよく分かります。</li>
   </ol>
   <div class="help" id="camhelp" hidden></div>
   <button type="button" class="go" id="go">カメラを起動する</button>
@@ -66,11 +62,10 @@ const $=s=>document.querySelector(s);
 /* The printed sheet is 297 mm wide = 297 m at 1:1000. MindAR treats the sheet width as 1 unit with its centre at the origin.
    The sheet centre is model point (x 90, z -20). Model ground (x, z) goes onto the paper plane; height comes up off the paper. */
 const PAGE_W=297,CX=90,CZ=-20;
-let mind=null,holder=null,kind='plan';const cache={},loader=new GLTFLoader();
+let mind=null;const cache={},loader=new GLTFLoader(),hA=new THREE.Group(),hB=new THREE.Group();
 function load(k){return cache[k]?Promise.resolve(cache[k]):new Promise((res,rej)=>loader.load('models/map_'+k+'.glb',g=>{cache[k]=g.scene;res(g.scene)},undefined,rej))}
-async function show(k){kind=k;document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===k));
-  if(!holder)return;try{const m=await load(k);holder.clear();holder.add(m)}catch(e){$('#st').textContent='模型を読み込めませんでした。通信環境を確認してください。'}}
-document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.kind)));
+async function put(h,k){try{const m=await load(k);h.clear();h.add(m)}catch(e){$('#st').textContent='模型を読み込めませんでした。通信環境を確認してください。'}}
+SplitUI.mount({controls:$('#ctl'),withNow:true,onLeft:k=>put(hA,k)});
 
 camCheck($('#camhelp'));
 $('#go').addEventListener('click',async()=>{
@@ -83,13 +78,13 @@ $('#go').addEventListener('click',async()=>{
     const sun=new THREE.DirectionalLight(0xfff4e0,1.6);sun.position.set(-.5,1,1.2);scene.add(sun);
     const anchor=mind.addAnchor(0);
     const g=new THREE.Group();g.rotation.x=Math.PI/2;g.scale.setScalar(1/PAGE_W);anchor.group.add(g);
-    holder=new THREE.Group();holder.position.set(-CX,0,-CZ);g.add(holder);
-    anchor.onTargetFound=()=>{$('#st').textContent='地図を見つけました。斜めからのぞき込むと高さの違いが分かります。'};
+    for(const h of[hA,hB]){h.position.set(-CX,0,-CZ);g.add(h)}
+    anchor.onTargetFound=()=>{$('#st').textContent='地図を見つけました。白いつまみを左右に動かして見比べてください。'};
     anchor.onTargetLost=()=>{$('#st').textContent='地図を見失いました。地図全体が画面に入るようにかざしてください。'};
-    await show(kind);
+    await Promise.all([put(hA,SplitUI.left),put(hB,'plan')]);
     await mind.start();
     $('#start').hidden=true;$('#bot').hidden=false;
-    renderer.setAnimationLoop(()=>renderer.render(scene,camera));
+    renderer.setAnimationLoop(()=>SplitUI.render(renderer,scene,camera,hA,hB,THREE));
   }catch(e){
     $('#go').disabled=false;$('#go').textContent='カメラを起動する';
     $('#err').textContent='カメラを起動できませんでした。カメラの使用を許可して、Chrome（iPhoneはSafari）で開いてください。LINEなどアプリの中では動かないことがあります。';
