@@ -47,6 +47,14 @@
       if(sx>0){hA.visible=true;hB.visible=false;renderer.setScissor(0,0,sx,h);renderer.render(scene,camera)}
       if(sx<w){hA.visible=false;hB.visible=true;renderer.setScissor(sx,0,w-sx,h);renderer.render(scene,camera)}
       renderer.setScissorTest(false);
+    },
+    /* same, with several objects per side */
+    render2(renderer,scene,camera,A,B,THREE){
+      const v=renderer.getSize(new THREE.Vector2()),w=v.x,h=v.y,sx=Math.round(w*this.split),vis=(L,on)=>L.forEach(o=>o.visible=on);
+      renderer.setScissorTest(true);renderer.setViewport(0,0,w,h);
+      if(sx>0){vis(A,true);vis(B,false);renderer.setScissor(0,0,sx,h);renderer.render(scene,camera)}
+      if(sx<w){vis(A,false);vis(B,true);renderer.setScissor(sx,0,w-sx,h);renderer.render(scene,camera)}
+      renderer.setScissorTest(false);
     }
   };
 })();

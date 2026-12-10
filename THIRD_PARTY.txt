@@ -26,3 +26,7 @@ lib/three.module.min.js, lib/jsm/ (used by map.html)
   three.js r160
   Copyright 2010-2023 three.js authors
   License: MIT  https://github.com/mrdoob/three.js/blob/r160/LICENSE
+
+
+国土地理院 地理院タイル（シームレス空中写真・ベクトルタイル・数値標高モデル）
+  出典：国土地理院。ページを開いたときに読み込み、加工して表示。利用規約：https://maps.gsi.go.jp/development/ichiran.html

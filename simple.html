@@ -41,6 +41,7 @@ label{display:block;font-size:14px}input[type=range]{width:100%;height:38px;acce
 #err{color:#ffd2c9;font-weight:700}
 .small{font-size:14px;opacity:.88}
 [hidden]{display:none!important}
+#credit{position:fixed;right:8px;text-align:right;bottom:calc(var(--bh,0px) + 6px);z-index:8;margin:0;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.75);color:#333;font-size:11px;max-width:70vw}
 </style>
 <script src="camhelp.js"></script>
 <script src="splitui.js"></script>
@@ -49,6 +50,7 @@ label{display:block;font-size:14px}input[type=range]{width:100%;height:38px;acce
 <video id="vid" playsinline muted autoplay></video>
 <canvas id="cv"></canvas>
 <canvas id="mini" width="264" height="264" hidden aria-label="現在地の小さな地図"></canvas>
+<p id="credit" hidden>航空写真・建物・標高：国土地理院（加工）／周りの建物の高さは推定</p>
 <div id="joy" hidden><span>動く</span><i></i></div>
 
 <div class="bot" id="bot" hidden>
@@ -99,6 +101,7 @@ label{display:block;font-size:14px}input[type=range]{width:100%;height:38px;acce
 
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
+<script src="realism.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -113,24 +116,41 @@ const st={mode:'look',offset:0,haveOri:false,ori:null,yaw:EAST,pitch:0,absSeen:f
 
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setClearColor(0x000000,0);
+renderer.shadowMap.enabled=true;if(THREE.PCFSoftShadowMap)renderer.shadowMap.type=THREE.PCFSoftShadowMap;Realism.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
 const scene=new THREE.Scene();
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f6a,.9));
-const sun=new THREE.DirectionalLight(0xfff4e0,.8);sun.position.set(-50,120,40);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff4e0,.8);sun.position.set(-50,120,40);scene.add(sun);scene.add(sun.target);
+/* afternoon sun from the south-west, shadows only in the virtual walk */
+const SUN=new THREE.Vector3(-90,140,70);sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-160,right:160,top:160,bottom:-160,near:10,far:500});sun.shadow.bias=-.0008;sun.shadow.camera.updateProjectionMatrix();
 const cam=new THREE.PerspectiveCamera(60,1,.3,2500);cam.position.copy(st.pos);
 const SKY=new THREE.Color('#cfe3ee');
 
 /* AR models: site only, real size. The GLB is turned 90 deg for model-viewer, so undo that here. */
 const arRoot=new THREE.Group();arRoot.rotation.y=-Math.PI/2;scene.add(arRoot);
 const arA=new THREE.Group(),arB=new THREE.Group();arRoot.add(arA,arB);
-/* Virtual walk: the tabletop models include houses, roads and sea. They are 1/300 and centred on model (90,0,-15). */
-const vRoot=new THREE.Group();vRoot.scale.setScalar(300);vRoot.position.set(90-BASE[0],0,-15-BASE[1]);scene.add(vRoot);vRoot.visible=false;
-const vA=new THREE.Group(),vB=new THREE.Group();vRoot.add(vA,vB);
+/* Virtual walk: the real-size site models inside the real surroundings
+   (GSI aerial photo on the elevation model + GSI building footprints, loaded at run time by Realism.loadCity). */
+const vRoot=new THREE.Group();scene.add(vRoot);vRoot.visible=false;
+const vSite=new THREE.Group();vSite.rotation.y=-Math.PI/2;vRoot.add(vSite);
+const vA=new THREE.Group(),vB=new THREE.Group();vSite.add(vA,vB);
+const vCity=new THREE.Group();vCity.position.set(-BASE[0],0,-BASE[1]);vRoot.add(vCity);   /* city data is in model coordinates */
+const vLot=new THREE.Group();vLot.position.set(-BASE[0],0,-BASE[1]);vRoot.add(vLot);       /* graded lot under "no rules" */
+{const sh=new THREE.Shape([[8,-50.5],[8,0],[135.3,27.6],[176.3,-41.5]].map(p=>new THREE.Vector2(p[0],-p[1])));
+ const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshLambertMaterial({color:0xcbc6ba}));m.rotation.x=-Math.PI/2;m.position.y=.04;m.receiveShadow=true;vLot.add(m)}
+let cityReady=null;
+function loadCity(){if(cityReady)return cityReady;
+  cityReady=Realism.loadCity(THREE)
+    .then(({data,tex})=>{const g=Realism.city(THREE,data,tex);vCity.add(g);$('#credit').hidden=false})
+    .catch(()=>{cityReady=null;hint('周りの街並み（航空写真・建物）を読み込めませんでした。通信環境を確認してください。')});
+  return cityReady}
 
 const cache={},loader=new THREE.GLTFLoader();
-function load(file,seeThrough){return cache[file]?Promise.resolve(cache[file]):new Promise((res,rej)=>loader.load('models/'+file+'.glb',g=>{
+function load(file,seeThrough){const key=file+(seeThrough?'~':'');return cache[key]?Promise.resolve(cache[key]):new Promise((res,rej)=>loader.load('models/'+file+'.glb',g=>{
+  Realism.enhance(g.scene,THREE,{shadow:!seeThrough});
   if(seeThrough){const box=new THREE.Box3();g.scene.traverse(o=>{if(!o.isMesh)return;box.setFromObject(o);const h=box.max.y-box.min.y,c=o.material.color;
     const red=c&&c.r>.8&&c.g<.35&&c.b<.25;if(h<.3&&!red){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.35;o.material.depthWrite=false}})}
-  cache[file]=g.scene;res(g.scene)},undefined,rej))}
+  cache[key]=g.scene;res(g.scene)},undefined,rej))}
 async function put(h,file,see){try{const m=await load(file,see);h.clear();h.add(m)}catch(e){hint('模型を読み込めませんでした。通信環境を確認してください。')}}
 SplitUI.mount({controls:$('#ctl'),withNow:false});
 
@@ -213,9 +233,9 @@ async function setMode(m){
   st.mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
   const vr=m==='vr';
   $('#rowCal').hidden=vr;$('#rowGps').hidden=m!=='gps';$('#rowVr').hidden=!vr;joy.hidden=!vr;$('#mini').hidden=m==='look';
-  vid.style.visibility=vr?'hidden':'visible';scene.background=vr?SKY:null;scene.fog=vr?new THREE.Fog(SKY,250,900):null;
+  vid.style.visibility=vr?'hidden':'visible';scene.background=vr?SKY:null;scene.fog=vr?new THREE.Fog(SKY,300,1100):null;sun.castShadow=vr;sun.intensity=vr?1.0:.8;$('#credit').hidden=!vr||!vCity.children.length;
   arRoot.visible=!vr;vRoot.visible=vr;
-  if(vr){await Promise.all([put(vA,'table_none'),put(vB,'table_plan')]);hint('左下のスティックで歩きます。画面をなぞると向きを変えられます。')}
+  if(vr){hint('街並みを読み込んでいます…');await Promise.all([put(vA,'site_none'),put(vB,'site_plan'),loadCity()]);hint('左下のスティックで歩きます。画面をなぞると向きを変えられます。')}
   else if(m==='gps'){$('#useLast').hidden=!lastBase()||!!st.gpsBase;startWatch();
     if(!st.gpsBase)hint('基準点に立って「正面」に合わせてから「ここを基準点にする」を押してください。')}
   else{st.pos.set(0,st.pos.y,0);st.target.copy(st.pos);hint('国道と直角に区画の方を向き、「今の向きを『正面』にする」を押してください。')}
@@ -267,10 +287,12 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
     st.pos.x=Math.max(-120,Math.min(330,st.pos.x));st.pos.z=Math.max(-200,Math.min(160,st.pos.z));st.target.copy(st.pos)}
   else if(st.mode==='gps')st.pos.lerp(st.target,Math.min(1,dt*1.5));
   cam.position.copy(st.pos);
-  if(st.mode==='vr')SplitUI.render(renderer,scene,cam,vA,vB,THREE);else SplitUI.render(renderer,scene,cam,arA,arB,THREE);
+  if(sun.castShadow){sun.target.position.set(st.pos.x,0,st.pos.z);sun.position.copy(sun.target.position).add(SUN)}
+  if(st.mode==='vr'){SplitUI.render2(renderer,scene,cam,[vA,vLot],[vB],THREE)}else SplitUI.render(renderer,scene,cam,arA,arB,THREE);
   if(!mini.hidden)drawMini();
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+if(/[?&]debug/.test(location.search))window.ATTA={st,cam,SplitUI};
 }
 </script>
 </body>

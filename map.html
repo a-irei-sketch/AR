@@ -29,6 +29,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style>
 <script src="camhelp.js"></script>
 <script src="splitui.js"></script>
+<script src="realism.js"></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
 </head>
 <body>
@@ -63,7 +64,7 @@ const $=s=>document.querySelector(s);
    The sheet centre is model point (x 90, z -20). Model ground (x, z) goes onto the paper plane; height comes up off the paper. */
 const PAGE_W=297,CX=90,CZ=-20;
 let mind=null;const cache={},loader=new GLTFLoader(),hA=new THREE.Group(),hB=new THREE.Group();
-function load(k){return cache[k]?Promise.resolve(cache[k]):new Promise((res,rej)=>loader.load('models/map_'+k+'.glb',g=>{cache[k]=g.scene;res(g.scene)},undefined,rej))}
+function load(k){return cache[k]?Promise.resolve(cache[k]):new Promise((res,rej)=>loader.load('models/map_'+k+'.glb',g=>{Realism.enhance(g.scene,THREE,{});cache[k]=g.scene;res(g.scene)},undefined,rej))}
 async function put(h,k){try{const m=await load(k);h.clear();h.add(m)}catch(e){$('#st').textContent='模型を読み込めませんでした。通信環境を確認してください。'}}
 SplitUI.mount({controls:$('#ctl'),withNow:true,onLeft:k=>put(hA,k)});
 

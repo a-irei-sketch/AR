@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>比較ビュー｜熱田地区 未来の街並み</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe3ee;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#13212b}
+canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#bot{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:10px 12px max(12px,env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(0,0,0,.6),rgba(0,0,0,0));display:grid;gap:8px;max-width:760px;margin:0 auto}
+.views{display:flex;gap:6px;background:rgba(0,0,0,.45);border-radius:999px;padding:3px}
+.views button{flex:1;border:0;background:transparent;color:#fff;font:inherit;font-weight:700;font-size:14px;min-height:44px;border-radius:999px;cursor:pointer}
+.views button[aria-pressed=true]{background:#fff;color:#0f4f6c}
+#ctl{display:grid;gap:6px}
+#info{position:fixed;left:12px;top:56px;z-index:9;max-width:min(420px,60vw);background:rgba(255,255,255,.9);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.55;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+#info b{color:#0f4f6c}
+#info summary{cursor:pointer;font-weight:700}
+#credit{position:fixed;right:8px;bottom:calc(var(--bh,140px) + 4px);z-index:9;margin:0;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.8);font-size:11px;color:#333}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#cfe3ee;font-weight:700}
+[hidden]{display:none!important}
+</style>
+<script src="splitui.js"></script>
+<script src="realism.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="load">街並みを読み込んでいます…</div>
+<details id="info" open><summary>熱田地区　未来の街並み比較（試作）</summary>
+<p style="margin:.4em 0 0">白いつまみを左右に動かすと、同じ場所の<b>ルールなし（または現況）</b>と<b>地区計画あり（案）</b>を見比べられます。指やマウスで回す・拡大できます。</p>
+<p style="margin:.4em 0 0;font-size:12px;color:#555">地区計画の内容と建物の配置は説明用の仮の案です。周りの建物の高さは推定で、表示は法的な根拠になりません。</p></details>
+<p id="credit">航空写真・建物・標高：国土地理院（加工）</p>
+<div id="bot">
+  <div class="views" role="group" aria-label="視点">
+    <button type="button" data-v="sky" aria-pressed="true">上空から</button>
+    <button type="button" data-v="road" aria-pressed="false">国道の歩道から</button>
+    <button type="button" data-v="sea" aria-pressed="false">海側から</button>
+  </div>
+  <div id="ctl"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from './lib/jsm/loaders/GLTFLoader.js';
+import {OrbitControls} from './lib/jsm/controls/OrbitControls.js';
+const $=s=>document.querySelector(s);
+const cv=$('#cv');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+Realism.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+const scene=new THREE.Scene();const SKY=new THREE.Color('#cfe3ee');scene.background=SKY;scene.fog=new THREE.Fog(SKY,500,1400);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f6a,1.5));
+const sun=new THREE.DirectionalLight(0xfff4e0,2.2);sun.position.set(-60,140,110);sun.target.position.set(95,0,-10);scene.add(sun,sun.target);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-220,right:220,top:220,bottom:-220,near:10,far:600});sun.shadow.bias=-.0008;
+/* everything is in the model frame: x = at right angles to Route 329 toward the sea, -z = north along Route 329 */
+const cam=new THREE.PerspectiveCamera(45,1,.5,4000);
+const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.495;ctl.minDistance=3;ctl.maxDistance=900;
+const hA=new THREE.Group(),hB=new THREE.Group(),hLot=new THREE.Group();scene.add(hA,hB,hLot);
+{const sh=new THREE.Shape([[8,-50.5],[8,0],[135.3,27.6],[176.3,-41.5]].map(p=>new THREE.Vector2(p[0],-p[1])));
+ const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshLambertMaterial({color:0xcbc6ba}));m.rotation.x=-Math.PI/2;m.position.y=.04;m.receiveShadow=true;hLot.add(m)}
+const loader=new GLTFLoader(),cache={};
+function load(k){return cache[k]?Promise.resolve(cache[k]):new Promise((res,rej)=>loader.load('models/map_'+k+'.glb',g=>{Realism.enhance(g.scene,THREE,{shadow:true});cache[k]=g.scene;res(g.scene)},undefined,rej))}
+async function put(h,k){const m=await load(k);h.clear();h.add(m)}
+SplitUI.mount({controls:$('#ctl'),withNow:true,onLeft:k=>put(hA,k)});
+
+const V={sky:[[-95,150,175],[95,0,-10]],road:[[3,1.6,-27],[60,5,-18]],sea:[[205,1.6,12],[90,6,-15]]};
+function view(k){const[p,t]=V[k];cam.position.set(...p);ctl.target.set(...t);ctl.update();
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k));if(k!=='sky')$('#info').open=false}
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>view(b.dataset.v)));
+
+function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  document.documentElement.style.setProperty('--bh',$('#bot').offsetHeight+'px')}
+addEventListener('resize',size);size();view('sky');
+
+try{
+  const [c]=await Promise.all([Realism.loadCity(THREE),put(hA,'none'),put(hB,'plan')]);
+  scene.add(Realism.city(THREE,c.data,c.tex,{}));$('#load').hidden=true;
+}catch(e){$('#load').textContent='読み込めませんでした。通信環境を確認して、開き直してください。'}
+renderer.setAnimationLoop(()=>{ctl.update();const none=SplitUI.left==='none';if(!none)hLot.visible=false;SplitUI.render2(renderer,scene,cam,none?[hA,hLot]:[hA],none?[hB]:[hB,hLot].slice(0,1),THREE)});
+if(/[?&]debug/.test(location.search))window.ATTA={cam,ctl,view,SplitUI};
+</script>
+</body>
+</html>
